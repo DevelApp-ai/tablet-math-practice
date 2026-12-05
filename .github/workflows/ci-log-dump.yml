@@ -19,11 +19,13 @@ jobs:
           script: |
             const { owner, repo } = context.repo;
             const NL = String.fromCharCode(10);
-            const sha = context.sha;
             const issueNumber = context.issue.number;
             if (!issueNumber) { core.warning("not a pull request event"); return; }
+            let sha = context.payload.pull_request && context.payload.pull_request.head ? context.payload.pull_request.head.sha : context.sha;
+            core.info("dumping failed checks for head " + sha);
             const checks = await github.paginate(github.rest.checks.listForRef, { owner, repo, ref: sha, per_page: 100 });
             const failed = checks.filter(function (c) { return c.status === "completed" && c.conclusion && c.conclusion !== "success" && c.conclusion !== "skipped" && c.name !== "dump"; });
+            core.info("failed checks: " + failed.map(function(c){return c.name;}).join(", "));
             if (!failed.length) { core.info("no failed checks for " + sha); return; }
             let body = "CI failure logs for head " + sha.slice(0, 10) + ":" + NL + NL;
             for (const c of failed) {
