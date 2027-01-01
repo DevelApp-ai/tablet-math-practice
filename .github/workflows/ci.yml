@@ -45,3 +45,23 @@ jobs:
 
       - name: Test
         run: npm test
+
+  # all_ok merge gate (decision #100, tracker #103): the single required check.
+  # Needs every job in this workflow; runs even when they fail or are skipped;
+  # fails on failure/cancelled; skipped lanes are OK (fail-closed otherwise).
+  all_ok:
+    name: all_ok
+    runs-on: ubuntu-latest
+    needs: [build-and-test]
+    if: always()
+    steps:
+      - name: Verify all required lanes succeeded
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "lane results: $RESULTS"
+          if printf '%s' "$RESULTS" | grep -Eq '"(failure|cancelled|timed_out|action_required)"'; then
+            echo "::error::all_ok: a required lane did not succeed"
+            exit 1
+          fi
+          echo "all_ok: every lane green (skipped lanes are OK)"
