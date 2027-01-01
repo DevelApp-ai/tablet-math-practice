@@ -57,3 +57,4 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+# ci: re-fire the board (no-diff) - verify the new all_ok gate in ci.yml (2027-01-01)
